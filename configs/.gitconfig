@@ -86,6 +86,7 @@
 	ll = log --pretty=format:"%C(yellow)%h%Cred%d\\ %Creset%s%Cgreen\\ [%an]" --decorate --numstat
 	ld = log --pretty=format:"%C(yellow)%h\\ %Cblue%ad%Cred%d\\ %Creset%s%Cblue\\ %Cgreen[%an]" --decorate --date=relative
 	tree = !git log --graph --decorate --all --oneline
+	# Log w/ signature status: see scripts/git-lsig
 	
 	# Push
 	ph = push

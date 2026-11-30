@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+
+# Like `git l`, plus a signature status badge before the author.
+# Invoke as `git lsig [git-log args]` (git finds `git-lsig` in PATH).
+
+set -euo pipefail
+
+# %G? codes: https://git-scm.com/docs/pretty-formats
+declare -A LABELS=(
+    [G]="VERIFIED"
+    [U]="UNTRUSTED"
+    [X]="SIG EXPIRED"
+    [Y]="KEY EXPIRED"
+    [R]="REVOKED"
+    [B]="BAD SIG"
+    [E]="NO KEY"
+    [N]="UNSIGNED"
+)
+
+# Badge colors: truecolor (gruvbox) so contrast doesn't depend on terminal
+# theme or bold-as-bright
+function badge() {
+    local fg="$1" bg="$2"
+    printf '\e[1;38;2;%s;48;2;%sm' "$fg" "$bg"
+}
+
+DARK="29;32;33" # #1d2021
+
+GREEN=$(badge "$DARK" "184;187;38")  # #b8bb26
+YELLOW=$(badge "$DARK" "250;189;47") # #fabd2f
+RED=$(badge "$DARK" "251;73;52")     # #fb4934
+RESET=$'\e[0m'
+
+declare -A COLORS=(
+    [G]="$GREEN"
+    [U]="$YELLOW"
+    [X]="$YELLOW"
+    [Y]="$YELLOW"
+    [R]="$RED"
+    [B]="$RED"
+    [E]="$RED"
+    [N]="$RED"
+)
+
+if [[ -t 1 ]]; then
+    color="always"
+    pager="$(git var GIT_PAGER)"
+else
+    color="never"
+    pager="cat"
+fi
+
+# Status code wrapped in \x1f markers, replaced afterwards with label
+sed_script=""
+for code in "${!LABELS[@]}"; do
+    label="${LABELS[$code]}"
+    if [[ "$color" == "always" ]]; then
+        label="${COLORS[$code]} ${label} ${RESET}"
+    fi
+    sed_script+="s/\x1f${code}\x1f/${label}/;"
+done
+
+git log \
+    --color="$color" \
+    --pretty=format:'%C(yellow)%h%Cred%d%Cblue %ad %Creset%x1f%G?%x1f %Cgreen[%an]%n%Creset%s%n' \
+    --date=format:'%Y-%m-%d %H:%M' \
+    --decorate \
+    --graph \
+    -n 50 \
+    "$@" |
+    sed "$sed_script" |
+    LESS="${LESS:-FRX}" sh -c "$pager"
