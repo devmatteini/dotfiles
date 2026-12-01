@@ -26,7 +26,8 @@
     }
   },
   "env": {
-    "DISABLE_AUTOUPDATER": "1"
+    "DISABLE_AUTOUPDATER": "1",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
   },
   "sandbox": {
     "enabled": false
